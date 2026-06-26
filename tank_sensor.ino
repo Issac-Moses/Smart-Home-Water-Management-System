@@ -127,17 +127,18 @@ void updateSupabase() {
 }
 
 void checkACStatus() {
-  if (WiFi.status() != WL_CONNECTED) return;
+  if (WiFi.status() != WL_CONNECTED) {
+    digitalWrite(acIndicatorPin, LOW);
+    return;
+  }
 
-  WiFiClientSecure client;
-  client.setInsecure();
+  WiFiClient client;
   HTTPClient http;
 
-  // Poll ac_system table for ac_status
-  String url = String(supabaseUrl) + "/rest/v1/ac_system?id=eq.1&select=ac_status";
+  // Poll AC node directly via local network
+  String url = "http://192.168.1.185/status";
   http.begin(client, url);
-  http.addHeader("apikey", anonKey);
-  http.addHeader("Authorization", "Bearer " + String(anonKey));
+  http.setTimeout(3000); // 3 second timeout
 
   int code = http.GET();
   if (code == 200) {
@@ -145,10 +146,13 @@ void checkACStatus() {
     DynamicJsonDocument doc(128);
     deserializeJson(doc, body);
 
-    if (doc.size() > 0) {
-      bool acOn = doc[0]["ac_status"].as<bool>();
+    if (doc.containsKey("ac_status")) {
+      bool acOn = doc["ac_status"].as<bool>();
       digitalWrite(acIndicatorPin, acOn ? HIGH : LOW);
     }
+  } else {
+    // If we can't reach the AC control node (offline), turn off the bulb
+    digitalWrite(acIndicatorPin, LOW);
   }
   http.end();
 }

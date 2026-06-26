@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="HydroFlow — Smart IoT Console for water motor and AC management">
     <title>HydroFlow | Smart IoT Console</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -11,7 +12,7 @@
 
 <body>
     <div class="dashboard-wrapper">
-        <!-- Main Navigation -->
+        <!-- ── Sidebar / Bottom Nav ── -->
         <nav class="sidebar">
             <div class="sidebar-header">
                 <div class="logo">
@@ -39,7 +40,7 @@
                 </li>
                 <li data-tab="weather">
                     <span class="icon"><i class="fas fa-sun"></i></span>
-                    <span class="label">Weather</span>
+                    <span class="label">Sky</span>
                 </li>
                 <li data-tab="settings">
                     <span class="icon"><i class="fas fa-sliders-h"></i></span>
@@ -58,19 +59,30 @@
             </div>
         </nav>
 
-        <!-- Main Workspace -->
+        <!-- ── Main Workspace ── -->
         <div class="app-container">
             <header>
                 <div class="header-main">
                     <h1>Hydro<span>Flow</span></h1>
-                    <p>Clean IoT Management</p>
+                    <p>Smart IoT Management Console</p>
                 </div>
                 <div class="system-status">
-                    <button onclick="refreshAll()" class="node-status" style="cursor:pointer; color:var(--primary);"><i class="fas fa-sync-alt"></i></button>
+                    <button onclick="refreshAll()" class="node-status refresh-btn" id="refreshBtn" title="Refresh all data">
+                        <i class="fas fa-sync-alt"></i> <span>Refresh</span>
+                    </button>
                     <div class="node-heartbeats">
-                        <span id="motorNodeStatus" class="node-status active"><span class="pulse-dot"></span> <span>CONTROLLER</span></span>
-                        <span id="acNodeStatus" class="node-status"><span class="pulse-dot offline"></span> <span>AC</span></span>
-                        <span id="tankNodeStatus" class="node-status"><span class="pulse-dot offline"></span> <span>SENSOR</span></span>
+                        <span id="motorNodeStatus" class="node-status">
+                            <span class="pulse-dot offline"></span>
+                            <span>CONTROLLER</span>
+                        </span>
+                        <span id="acNodeStatus" class="node-status">
+                            <span class="pulse-dot offline"></span>
+                            <span>AC</span>
+                        </span>
+                        <span id="tankNodeStatus" class="node-status">
+                            <span class="pulse-dot offline"></span>
+                            <span>SENSOR</span>
+                        </span>
                     </div>
                 </div>
             </header>
@@ -78,12 +90,18 @@
             <main>
                 <div id="alertBox" class="alert-container"></div>
 
-                <!-- TAB: LIVE DASHBOARD -->
+                <!-- ════════════════════════════════════════
+                     TAB: LIVE DASHBOARD
+                ════════════════════════════════════════ -->
                 <div id="tab-live" class="tab-content active">
                     <div class="grid">
+
                         <!-- Water Level Card -->
                         <div class="card">
-                            <div class="card-title"><h2>Water Level</h2></div>
+                            <div class="card-title">
+                                <h2>Water Level</h2>
+                                <span id="tankStatusBadge" class="card-badge">SENSOR</span>
+                            </div>
                             <div class="tank-visual">
                                 <div id="waterFill" class="water" style="height:0%;"></div>
                                 <div class="level-text">
@@ -104,14 +122,21 @@
 
                         <!-- Motor Control Card -->
                         <div class="card">
-                            <div class="card-title"><h2>Motor Unit</h2></div>
+                            <div class="card-title">
+                                <h2>Motor Unit</h2>
+                                <span id="motorBadge" class="card-badge">OFFLINE</span>
+                            </div>
                             <div class="motor-status">
                                 <div id="motorIndicator" class="state-indicator off">
                                     <div class="core" id="motorStateText">OFF</div>
                                 </div>
                                 <div class="ctrl-btns">
-                                    <button id="btnOn" class="btn btn-on">ACTIVATE</button>
-                                    <button id="btnOff" class="btn btn-off">STOP</button>
+                                    <button id="btnOn" class="btn btn-on">
+                                        <i class="fas fa-play"></i> ACTIVATE
+                                    </button>
+                                    <button id="btnOff" class="btn btn-off">
+                                        <i class="fas fa-stop"></i> STOP
+                                    </button>
                                 </div>
                             </div>
                             <div class="stats-line">
@@ -128,14 +153,21 @@
 
                         <!-- AC Control Card -->
                         <div class="card">
-                            <div class="card-title"><h2>AC System</h2></div>
+                            <div class="card-title">
+                                <h2>AC System</h2>
+                                <span id="acBadge" class="card-badge">OFFLINE</span>
+                            </div>
                             <div class="motor-status">
                                 <div id="acIndicator" class="state-indicator off">
                                     <div class="core" id="acStateText">OFF</div>
                                 </div>
                                 <div class="ctrl-btns">
-                                    <button id="btnAcOn" class="btn btn-on">POWER ON</button>
-                                    <button id="btnAcOff" class="btn btn-off">POWER OFF</button>
+                                    <button id="btnAcOn" class="btn btn-on">
+                                        <i class="fas fa-snowflake"></i> POWER ON
+                                    </button>
+                                    <button id="btnAcOff" class="btn btn-off">
+                                        <i class="fas fa-power-off"></i> POWER OFF
+                                    </button>
                                 </div>
                             </div>
                             <div class="stats-line">
@@ -150,91 +182,214 @@
                             </div>
                         </div>
 
-                        <!-- Environment Summary -->
+                        <!-- Atmospheric Card -->
                         <div class="card">
-                            <div class="card-title"><h2>Atmospheric</h2></div>
+                            <div class="card-title">
+                                <h2>Atmospheric</h2>
+                                <span class="card-badge" id="weatherBadge">LIVE</span>
+                            </div>
                             <div id="weatherContent" class="weather-content" style="text-align:center; padding:10px 0;">--</div>
                             <div class="stats-line">
-                                <div class="stat-item"><label>Temp</label><span id="weatherTemp">--</span></div>
-                                <div class="stat-item"><label>Rain</label><span id="weatherRain">--</span></div>
-                                <div class="stat-item"><label>Hum</label><span id="weatherHum">--</span></div>
+                                <div class="stat-item">
+                                    <label>Temp</label>
+                                    <span id="weatherTemp">--</span>
+                                </div>
+                                <div class="stat-item">
+                                    <label>Rain%</label>
+                                    <span id="weatherRain">--</span>
+                                </div>
+                                <div class="stat-item">
+                                    <label>Hum%</label>
+                                    <span id="weatherHum">--</span>
+                                </div>
                             </div>
                         </div>
+
                     </div>
                 </div>
 
-                <!-- TAB: PERFORMANCE -->
+                <!-- ════════════════════════════════════════
+                     TAB: ANALYTICS
+                ════════════════════════════════════════ -->
                 <div id="tab-analytics" class="tab-content">
-                    <div class="grid">
-                        <div class="card" style="grid-column: 1 / -1;">
-                            <div class="card-title"><h2>Efficiency Analytics</h2></div>
-                            <div style="display:flex; gap:20px; margin-bottom:30px; flex-wrap:wrap;">
-                                <div class="stat-item" style="background:var(--bg-main); padding:20px; border-radius:15px; flex:1; min-width:150px; border:1px solid var(--border);">
-                                    <label>Today Units</label>
-                                    <span id="kwhUnits" style="font-size:1.5rem; color:var(--primary);">0.00</span>
-                                </div>
-                                <div class="stat-item" style="background:var(--bg-main); padding:20px; border-radius:15px; flex:1; min-width:150px; border:1px solid var(--border);">
-                                    <label>Monthly Est</label>
-                                    <span id="projBill" style="font-size:1.5rem; color:var(--primary);">₹0</span>
-                                </div>
+                    <div class="card" style="margin-bottom:20px;">
+                        <div class="card-title"><h2>Efficiency Analytics</h2></div>
+                        <div class="analytics-stats-row">
+                            <div class="analytics-stat">
+                                <label>Today — kWh</label>
+                                <span id="kwhUnits">0.000</span>
                             </div>
-                            <div style="height:300px; width:100%;"><canvas id="usageChart"></canvas></div>
+                            <div class="analytics-stat">
+                                <label>Today — Cost</label>
+                                <span id="totalCost">₹0.00</span>
+                            </div>
+                            <div class="analytics-stat">
+                                <label>Today — Runtime</label>
+                                <span id="todayTotal">0 min</span>
+                            </div>
+                            <div class="analytics-stat">
+                                <label>Weekly — kWh</label>
+                                <span id="kwhWeek">0.00</span>
+                            </div>
+                            <div class="analytics-stat">
+                                <label>Weekly — Cost</label>
+                                <span id="costWeek">₹0</span>
+                            </div>
+                            <div class="analytics-stat">
+                                <label>Monthly Est.</label>
+                                <span id="projBill">₹0</span>
+                            </div>
+                            <div class="analytics-stat">
+                                <label>Total Starts</label>
+                                <span id="totalStarts">0</span>
+                            </div>
+                            <div class="analytics-stat">
+                                <label>Avg Runtime</label>
+                                <span id="avgDaily">0 min</span>
+                            </div>
+                        </div>
+                        <div style="height:280px; width:100%; position:relative;">
+                            <canvas id="usageChart"></canvas>
                         </div>
                     </div>
                 </div>
 
-                <!-- TAB: LOGS -->
+                <!-- ════════════════════════════════════════
+                     TAB: LOGS (with Calendar + AC tabs)
+                ════════════════════════════════════════ -->
                 <div id="tab-history" class="tab-content">
                     <div class="card">
-                        <div class="card-title"><h2>System Activity</h2></div>
-                        <div id="logList" class="log-container"></div>
-                        <button id="btnReport" class="btn" style="margin-top:20px; background:var(--primary); color:#fff;">EXPORT CSV</button>
+                        <!-- Top controls row -->
+                        <div class="logs-header">
+                            <div class="log-tab-switcher">
+                                <button class="log-tab-btn active" id="logTabMotor" onclick="switchLogTab('motor')">
+                                    <i class="fas fa-water"></i> Motor
+                                </button>
+                                <button class="log-tab-btn" id="logTabAC" onclick="switchLogTab('ac')">
+                                    <i class="fas fa-snowflake"></i> AC Status
+                                </button>
+                            </div>
+                            <div class="log-actions">
+                                <div class="log-view-toggle">
+                                    <button class="view-btn active" id="btnViewList" onclick="switchLogView('list')" title="List view">
+                                        <i class="fas fa-list"></i>
+                                    </button>
+                                    <button class="view-btn" id="btnViewCal" onclick="switchLogView('calendar')" title="Calendar view">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </button>
+                                </div>
+                                <button class="btn-sm" onclick="refreshLogsTab()">
+                                    <i class="fas fa-sync-alt"></i> Refresh
+                                </button>
+                                <button class="btn-sm" onclick="downloadCSV()" id="btnReport">
+                                    <i class="fas fa-download"></i> CSV
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Motor Logs Section -->
+                        <div id="motorLogsSection">
+                            <!-- LIST VIEW -->
+                            <div id="listView" class="list-wrapper">
+                                <div id="logList" class="log-container"></div>
+                            </div>
+
+                            <!-- CALENDAR VIEW -->
+                            <div id="calendarView" class="calendar-wrapper">
+                                <div class="calendar-nav">
+                                    <button class="cal-nav-btn" onclick="calPrevMonth()"><i class="fas fa-chevron-left"></i></button>
+                                    <span class="cal-month-label" id="calMonthLabel">June 2026</span>
+                                    <button class="cal-nav-btn" onclick="calNextMonth()"><i class="fas fa-chevron-right"></i></button>
+                                </div>
+                                <div class="calendar-grid-header">
+                                    <div class="cal-day-label">Sun</div>
+                                    <div class="cal-day-label">Mon</div>
+                                    <div class="cal-day-label">Tue</div>
+                                    <div class="cal-day-label">Wed</div>
+                                    <div class="cal-day-label">Thu</div>
+                                    <div class="cal-day-label">Fri</div>
+                                    <div class="cal-day-label">Sat</div>
+                                </div>
+                                <div class="calendar-grid" id="calendarGrid"></div>
+                                <div class="cal-day-logs" id="calDayLogs">
+                                    <div class="cal-day-logs-title">
+                                        <span id="calDayLogsTitle">Selected Day Logs</span>
+                                        <button class="cal-close-btn" onclick="closeCalDayLogs()"><i class="fas fa-times"></i></button>
+                                    </div>
+                                    <div id="calDayLogsList" class="log-container"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AC Status Section -->
+                        <div id="acLogsSection" style="display:none;">
+                            <div id="acLogList" class="log-container"></div>
+                        </div>
+
                     </div>
                 </div>
 
-                <!-- TAB: AUTOMATIONS -->
+                <!-- ════════════════════════════════════════
+                     TAB: AUTOMATIONS
+                ════════════════════════════════════════ -->
                 <div id="tab-schedules" class="tab-content">
                     <div class="grid">
                         <div class="card">
                             <div class="card-title"><h2>Motor Automation</h2></div>
                             <div style="display:flex; gap:10px; margin-bottom:20px;">
-                                <input type="time" id="newScheduleTime" class="btn" style="flex:2; text-align:center;">
-                                <button id="btnAddSchedule" class="btn btn-on" style="flex:1;">SAVE</button>
+                                <input type="time" id="newScheduleTime" class="input-field" style="flex:2;">
+                                <button id="btnAddSchedule" class="btn btn-on" style="flex:1; white-space:nowrap;">
+                                    <i class="fas fa-plus"></i> Save
+                                </button>
                             </div>
                             <div id="scheduleList"></div>
                         </div>
                         <div class="card">
                             <div class="card-title"><h2>AC Automation</h2></div>
-                            <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
-                                <input type="time" id="acOnTime" class="btn" style="flex:1; min-width:100px;">
-                                <input type="time" id="acOffTime" class="btn" style="flex:1; min-width:100px;">
-                                <button id="btnAddACSchedule" class="btn btn-on" style="width:100%;">ADD WINDOW</button>
+                            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                                <input type="time" id="acOnTime" class="input-field" style="flex:1;">
+                                <input type="time" id="acOffTime" class="input-field" style="flex:1;">
                             </div>
+                            <button id="btnAddACSchedule" class="btn btn-on" style="width:100%; margin-bottom:20px;">
+                                <i class="fas fa-plus"></i> Add Window
+                            </button>
                             <div id="acScheduleList"></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- TAB: WEATHER -->
+                <!-- ════════════════════════════════════════
+                     TAB: WEATHER
+                ════════════════════════════════════════ -->
                 <div id="tab-weather" class="tab-content">
                     <div class="card">
-                        <div class="card-title"><h2>7-Day Forecast</h2></div>
-                        <div id="weatherFullContent">Loading forecast...</div>
+                        <div class="card-title">
+                            <h2>7-Day Forecast</h2>
+                            <span class="card-badge">Chennai</span>
+                        </div>
+                        <div id="weatherFullContent" class="forecast-grid">
+                            <div class="empty-state">Loading forecast...</div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- TAB: SETUP -->
+                <!-- ════════════════════════════════════════
+                     TAB: SETTINGS
+                ════════════════════════════════════════ -->
                 <div id="tab-settings" class="tab-content">
                     <div class="card">
                         <div class="card-title"><h2>Node Settings</h2></div>
-                        <div style="display:flex; flex-direction:column; gap:20px;">
-                            <div class="stat-item">
-                                <label>Controller Local IP</label>
-                                <input type="text" id="localIpInputS" class="btn" style="width:100%; text-align:left; padding-left:15px;" placeholder="e.g. 192.168.1.184">
-                            </div>
-                            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-main); padding:15px; border-radius:12px;">
-                                <span style="font-weight:700;">Local Control Mode</span>
-                                <input type="checkbox" id="localModeToggleS" style="width:24px; height:24px; accent-color:var(--primary);">
+                        <div class="settings-group">
+                            <label>Controller Local IP Address</label>
+                            <input type="text" id="localIpInputS" class="input-field" placeholder="e.g. 192.168.1.184">
+                        </div>
+                        <div class="settings-group">
+                            <div class="settings-toggle-row">
+                                <span>Local Control Mode</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="localModeToggleS">
+                                    <span class="toggle-slider"></span>
+                                </label>
                             </div>
                         </div>
                     </div>

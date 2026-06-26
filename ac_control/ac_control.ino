@@ -21,7 +21,7 @@ IPAddress primaryDNS(8, 8, 8, 8);
 IPAddress secondaryDNS(8, 8, 4, 4);
 
 /* ═════════ CONFIGURATION ═════════ */
-const char* ssid     = "IssacMoses";
+const char* ssid     = "ACTFIBERNET_5G";
 const char* password = "moses@1234";
 
 const char* supabaseUrl = "https://ulyeoukxyaadfvekdmwc.supabase.co";
@@ -42,12 +42,20 @@ bool ac_ping          = false;
 String systemMode     = "OFFLINE";
 bool lastRemoteStatus = false;
 bool pendingSync      = false;
+unsigned long acLockUntil = 0;
+const unsigned long AC_LOCK_MS = 20000; // 20s lock to prevent echo-OFF
+
+// Auto Restart Tracking
+unsigned long wifiDisconnectTime = 0;
+unsigned long internetDeadTime = 0;
 
 // Multi-Schedule Data
 struct ACSchedule {
+  int    id;
   String onTime;
   String offTime;
   bool   enabled;
+  bool   activeToday; // Track if we've already handled this window today
 };
 ACSchedule schedules[10];
 int scheduleCount = 0;
@@ -61,34 +69,38 @@ ESP8266WebServer server(80);
 
 void connectWiFi() {
   if (WiFi.status() == WL_CONNECTED) {
-    if (connecting) {
-      Serial.println("\n[WiFi] Connected!");
-      Serial.print("IP Address: "); Serial.println(WiFi.localIP());
-      Serial.print("Gateway:    "); Serial.println(WiFi.gatewayIP());
-      Serial.print("DNS:        "); Serial.println(WiFi.dnsIP());
-      connecting = false;
-    }
+    wifiDisconnectTime = 0;
     return;
   }
 
-  if (!connecting) {
-    WiFi.disconnect(true);
-    delay(100);
-
-    if (!WiFi.config(local_IP, gateway, subnet, primaryDNS, secondaryDNS)) {
-      Serial.println("[WiFi] Static IP Failed to configure");
-    }
-
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(ssid, password);
-    connecting    = true;
-    wifiStartTime = millis();
-    Serial.println("[WiFi] Connecting (Static IP: 192.168.1.185)...");
+  // WiFi stack hang Auto Restart (3 mins)
+  if (wifiDisconnectTime == 0) {
+    wifiDisconnectTime = millis();
+  } else if (millis() - wifiDisconnectTime > 3 * 60 * 1000UL) {
+    Serial.println("[System] WiFi disconnected for 3 mins. Auto restarting...");
+    ESP.restart();
   }
 
-  if (millis() - wifiStartTime > WIFI_RETRY_MS) {
-    Serial.println("[WiFi] Connection Timeout, Retrying...");
-    connecting = false;
+  WiFi.config(local_IP, gateway, subnet, primaryDNS, secondaryDNS);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+  Serial.print("[WiFi] Connecting");
+
+  int retries = 0;
+  while (WiFi.status() != WL_CONNECTED && retries < 20) {
+    delay(500);
+    Serial.print(".");
+    retries++;
+  }
+
+  if (WiFi.status() == WL_CONNECTED) {
+    wifiDisconnectTime = 0;
+    Serial.println("\n[WiFi] Connected!");
+    Serial.print("IP Address: "); Serial.println(WiFi.localIP());
+    Serial.print("Gateway:    "); Serial.println(WiFi.gatewayIP());
+    Serial.print("DNS:        "); Serial.println(WiFi.dnsIP());
+  } else {
+    Serial.println("\n[WiFi] Failed. Will retry.");
   }
 }
 
@@ -152,11 +164,19 @@ void pollSupabase() {
   int code = http.GET();
   if (code == 200) {
     String body = http.getString();
-    DynamicJsonDocument doc(128);
+    DynamicJsonDocument doc(256);
     deserializeJson(doc, body);
 
     if (doc.size() > 0) {
       bool remoteStatus = doc[0]["ac_status"].as<bool>();
+
+      // ── LOCK CHECK: Skip status changes during lock period ──
+      if (millis() < acLockUntil) {
+        Serial.println("[Poll] Status change ignored — AC lock active");
+        http.end();
+        return;
+      }
+
       if (remoteStatus != lastRemoteStatus) {
         Serial.printf("[Poll] DB Change: %s → %s\n", 
                       lastRemoteStatus ? "ON" : "OFF", 
@@ -185,7 +205,7 @@ void fetchSchedule() {
   client.setInsecure();
   HTTPClient http;
 
-  String url = String(supabaseUrl) + "/rest/v1/ac_schedules?select=on_time,off_time,enabled";
+  String url = String(supabaseUrl) + "/rest/v1/ac_schedules?select=id,on_time,off_time,enabled";
   http.begin(client, url);
   http.addHeader("apikey", anonKey);
   http.addHeader("Authorization", "Bearer " + String(anonKey));
@@ -200,51 +220,84 @@ void fetchSchedule() {
     JsonArray arr = doc.as<JsonArray>();
     for (JsonObject obj : arr) {
       if (scheduleCount < 10) {
-        schedules[scheduleCount].onTime  = obj["on_time"].as<String>();
-        schedules[scheduleCount].offTime = obj["off_time"].as<String>();
-        schedules[scheduleCount].enabled = obj["enabled"].as<bool>();
+        schedules[scheduleCount].id       = obj["id"].as<int>();
+        schedules[scheduleCount].onTime   = obj["on_time"].as<String>();
+        schedules[scheduleCount].offTime  = obj["off_time"].as<String>();
+        schedules[scheduleCount].enabled  = obj["enabled"].as<bool>();
+        schedules[scheduleCount].activeToday = false; // Reset on fetch
         scheduleCount++;
       }
     }
     Serial.printf("[Schedules] Loaded %d timers\n", scheduleCount);
+    for(int i=0; i<scheduleCount; i++) {
+       Serial.printf("  #%d: %s -> %s (%s)\n", schedules[i].id, schedules[i].onTime.c_str(), schedules[i].offTime.c_str(), schedules[i].enabled ? "ENABLED" : "DISABLED");
+    }
   }
   http.end();
 }
 
-// ═══════════════════════════════════════════════
-//  AC CONTROL LOGIC
-// ═══════════════════════════════════════════════
 void setAC(bool status, String reason) {
   if (acStatus == status) return;
 
   acStatus = status;
   digitalWrite(relayPin, acStatus ? HIGH : LOW);
+  
   lastRemoteStatus = status;
+  pendingSync = true;
+  acLockUntil = millis() + AC_LOCK_MS;
 
   Serial.printf("[AC] %s | Reason: %s\n", status ? "ON" : "OFF", reason.c_str());
-  pendingSync = true;
+}
+
+// Helper to convert "HH:MM" or "H:MM" to minutes from midnight
+int timeToMinutes(String t) {
+  int colonPos = t.indexOf(':');
+  if (colonPos == -1) return -1;
+  int h = t.substring(0, colonPos).toInt();
+  int m = t.substring(colonPos + 1).toInt();
+  return (h * 60) + m;
 }
 
 void checkSchedules() {
   if (!ntpSynced) return;
 
-  String currentTime = DateTime.format("%H:%M");
-  static String lastRunMinute = "";
+  int currentMins = timeToMinutes(DateTime.format("%H:%M"));
+  
+  static int lastRunMinute = -1;
+  if (currentMins == lastRunMinute) return;
+  lastRunMinute = currentMins;
 
-  if (currentTime == lastRunMinute) return;
+  Serial.printf("[Time] %s | AC: %s\n", DateTime.format("%H:%M").c_str(), acStatus ? "ON" : "OFF");
 
   for (int i = 0; i < scheduleCount; i++) {
-    if (schedules[i].enabled) {
-      // Check ON time
-      if (schedules[i].onTime == currentTime && !acStatus) {
-        setAC(true, "schedule_on");
-        lastRunMinute = currentTime;
-      }
-      // Check OFF time
-      else if (schedules[i].offTime == currentTime && acStatus) {
-        setAC(false, "schedule_off");
-        lastRunMinute = currentTime;
-      }
+    if (!schedules[i].enabled) continue;
+
+    int startMins = timeToMinutes(schedules[i].onTime);
+    int endMins   = timeToMinutes(schedules[i].offTime);
+
+    // Standard Window Check
+    bool shouldBeOn = false;
+    if (startMins <= endMins) {
+      shouldBeOn = (currentMins >= startMins && currentMins < endMins);
+    } else {
+      // Midnight crossing
+      shouldBeOn = (currentMins >= startMins || currentMins < endMins);
+    }
+
+    // TRIGGER ON
+    if (shouldBeOn && !acStatus && !schedules[i].activeToday) {
+      setAC(true, "schedule_window_start");
+      schedules[i].activeToday = true;
+    } 
+    // TRIGGER OFF
+    else if (!shouldBeOn && acStatus && currentMins == endMins) {
+      setAC(false, "schedule_window_end");
+      schedules[i].activeToday = false;
+    }
+    
+    // Reset the activeToday flag if we are outside the window
+    if (!shouldBeOn) {
+      schedules[i].activeToday = false;
     }
   }
 }
@@ -268,6 +321,11 @@ void handleRoot() {
   server.send(200, "text/html", html);
 }
 
+void handleStatusJson() {
+  String json = "{\"ac_status\":" + String(acStatus ? "true" : "false") + "}";
+  server.send(200, "application/json", json);
+}
+
 void handleOn() { setAC(true, "local_web"); server.sendHeader("Location", "/"); server.send(303); }
 void handleOff() { setAC(false, "local_web"); server.sendHeader("Location", "/"); server.send(303); }
 
@@ -279,6 +337,9 @@ void setup() {
   pinMode(relayPin, OUTPUT);
   digitalWrite(relayPin, LOW);
 
+  WiFi.setAutoReconnect(true);
+  WiFi.persistent(true);
+
   connectWiFi();
 
   DateTime.setServer("pool.ntp.org");
@@ -286,6 +347,7 @@ void setup() {
   DateTime.begin(15000);
 
   server.on("/", handleRoot);
+  server.on("/status", handleStatusJson);
   server.on("/on", handleOn);
   server.on("/off", handleOff);
   server.begin();
@@ -296,9 +358,28 @@ void setup() {
 
 void loop() {
   server.handleClient();
-  connectWiFi();
+
+  if (WiFi.status() != WL_CONNECTED) {
+    static unsigned long lastRetry = 0;
+    if (millis() - lastRetry > 10000) {
+      connectWiFi();
+      lastRetry = millis();
+    }
+  }
 
   if (WiFi.status() == WL_CONNECTED) {
+    // ── INTERNET DEAD AUTO RESTART (5 MINS) ──
+    if (isOnline) {
+      internetDeadTime = 0;
+    } else {
+      if (internetDeadTime == 0) {
+        internetDeadTime = millis();
+      } else if (millis() - internetDeadTime > 5 * 60 * 1000UL) {
+        Serial.println("[System] Internet dead for 5 mins. Auto restarting...");
+        ESP.restart();
+      }
+    }
+
     if (!ntpSynced) ntpSynced = DateTime.isTimeValid();
 
     unsigned long now = millis();

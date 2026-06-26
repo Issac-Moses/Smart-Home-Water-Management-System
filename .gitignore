@@ -1,24 +1,32 @@
 # Dependencies
 node_modules/
-dist/
-www/build/
+package-lock.json
 
-# IDE/Editors
+# Build and Dist
+build/
+dist/
+target/
+bin/
+obj/
+www/out/
+.next/
+
+# IDE and Environment
 .idea/
 .vscode/
 *.swp
-*.swo
+.env
+.env.local
+.DS_Store
 
-# Project specific
-.agent/
-.gemini/
-*.log
-
-# Build artifacts
+# Capacitor / Native wrappers generated files
 android/app/build/
-ios/App/build/
+android/.gradle/
+android/local.properties
+ios/App/App.xcodeproj/project.xcworkspace/
+ios/App/Pods/
 
-# Hardware binaries
-*.bin
-*.elf
-*.hex
+# Temporary
+cache/
+tmp/
+*.log
