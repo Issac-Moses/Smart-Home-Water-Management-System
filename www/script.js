@@ -192,6 +192,25 @@ function updateACUI(data) {
     }
     if (acUpdated) acUpdated.innerText = fmtTime(now);
 
+    const isAc2On = data.ac_status2 ?? false;
+    const ac2Ind     = document.getElementById('ac2Indicator');
+    const ac2Txt     = document.getElementById('ac2StateText');
+    const ac2Badge   = document.getElementById('ac2Badge');
+    const ac2Status  = document.getElementById('ac2StatusText');
+    const ac2Updated = document.getElementById('ac2LastUpdated');
+
+    if (ac2Ind) ac2Ind.className = isAc2On ? 'state-indicator on-ac' : 'state-indicator off';
+    if (ac2Txt) ac2Txt.innerText = isAc2On ? 'ON' : 'OFF';
+    if (ac2Badge) {
+        ac2Badge.innerText = acOnline ? (isAc2On ? 'COOLING' : 'STANDBY') : 'OFFLINE';
+        ac2Badge.className = `card-badge ${acOnline ? (isAc2On ? 'badge-running' : 'badge-online') : 'badge-offline'}`;
+    }
+    if (ac2Status) {
+        ac2Status.innerText = acOnline ? 'ACTIVE' : 'OFFLINE';
+        ac2Status.className = `stat-val ${acOnline ? 'active' : 'offline'}`;
+    }
+    if (ac2Updated) ac2Updated.innerText = fmtTime(now);
+
     _updateNodeBadge('acNodeStatus', acOnline, 'AC');
 }
 
@@ -283,6 +302,20 @@ async function setAC(status) {
     }
 }
 
+async function setAC2(status) {
+    lastKnownACData.ac_status2 = status;
+    updateACUI(lastKnownACData);
+    try {
+        const { error } = await wrapTimeout(
+            db.from('ac_system').update({ ac_status2: status, mode: 'STANDARD' }).eq('id', 1)
+        );
+        if (error) throw error;
+    } catch (err) {
+        console.error('AC 2 command failed:', err.message);
+        fetchState();
+    }
+}
+
 // ── SCHEDULE MANAGEMENT ────────────────────────────────────────
 async function fetchSchedules() {
     try {
@@ -362,11 +395,16 @@ function renderACSchedules(list) {
     if (!el) return;
     if (list.length === 0) { el.innerHTML = '<div class="empty-state">No AC schedules.</div>'; return; }
 
-    el.innerHTML = list.map(item => `
+    el.innerHTML = list.map(item => {
+        let targetLabel = "AC 1";
+        if (item.target_ac === "2") targetLabel = "AC 2";
+        else if (item.target_ac === "both") targetLabel = "Both ACs";
+
+        return `
         <div class="schedule-item">
             <div class="schedule-item-info">
                 <span class="time">${item.on_time} – ${item.off_time}</span>
-                <span>AC Operation Window</span>
+                <span>${targetLabel} Operation Window</span>
             </div>
             <div class="schedule-item-actions">
                 <label class="toggle-switch">
@@ -376,15 +414,17 @@ function renderACSchedules(list) {
                 <button class="btn-delete" onclick="deleteACSchedule(${item.id})">✕</button>
             </div>
         </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 async function addACSchedule() {
     const on  = document.getElementById('acOnTime').value;
     const off = document.getElementById('acOffTime').value;
+    const target = document.getElementById('acTarget') ? document.getElementById('acTarget').value : '1';
     if (!on || !off) return;
     try {
-        const { error } = await wrapTimeout(db.from('ac_schedules').insert([{ on_time: on, off_time: off, enabled: true }]));
+        const { error } = await wrapTimeout(db.from('ac_schedules').insert([{ on_time: on, off_time: off, enabled: true, target_ac: target }]));
         if (error) throw error;
         fetchACSchedules();
     } catch (err) { alert('Failed: ' + err.message); }
@@ -857,6 +897,11 @@ window.onload = () => {
     const btnAcOff = document.getElementById('btnAcOff');
     if (btnAcOn)  btnAcOn.onclick  = () => setAC(true);
     if (btnAcOff) btnAcOff.onclick = () => setAC(false);
+
+    const btnAc2On  = document.getElementById('btnAc2On');
+    const btnAc2Off = document.getElementById('btnAc2Off');
+    if (btnAc2On)  btnAc2On.onclick  = () => setAC2(true);
+    if (btnAc2Off) btnAc2Off.onclick = () => setAC2(false);
 
     // Schedule controls
     const btnAddSch = document.getElementById('btnAddSchedule');

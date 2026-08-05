@@ -21,14 +21,15 @@ IPAddress primaryDNS(8, 8, 8, 8);
 IPAddress secondaryDNS(8, 8, 4, 4);
 
 /* ═════════ CONFIGURATION ═════════ */
-const char* ssid     = "ACTFIBERNET_5G";
+const char* ssid     = "Deva Kirubai Sweets";
 const char* password = "moses@1234";
 
 const char* supabaseUrl = "https://ulyeoukxyaadfvekdmwc.supabase.co";
 const char* anonKey     = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVseWVvdWt4eWFhZGZ2ZWtkbXdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5ODk1NTcsImV4cCI6MjA4OTU2NTU1N30.w_37uATvP3SFiWPUvUtzPaGTs4oYQQok1uW7RXe5luE";
 
 /* ═════════ PINS ═════════ */
-const int relayPin = D1; // Connected to Relay via IRLZ44N
+const int relayPin = D1; // Connected to Relay 1 via IRLZ44N
+const int relayPin2 = D2; // Connected to Relay 2
 
 /* ═════════ SETTINGS ═════════ */
 const unsigned long POLL_INTERVAL  = 5000;
@@ -37,6 +38,7 @@ const unsigned long WIFI_RETRY_MS  = 15000;
 
 /* ═════════ GLOBAL STATE ═════════ */
 bool acStatus         = false;
+bool acStatus2        = false;
 bool isOnline         = false;
 bool ac_ping          = false;
 String systemMode     = "OFFLINE";
@@ -55,6 +57,7 @@ struct ACSchedule {
   String onTime;
   String offTime;
   bool   enabled;
+  String targetAc;
   bool   activeToday; // Track if we've already handled this window today
 };
 ACSchedule schedules[10];
@@ -81,8 +84,13 @@ void connectWiFi() {
     ESP.restart();
   }
 
-  WiFi.config(local_IP, gateway, subnet, primaryDNS, secondaryDNS);
+  WiFi.disconnect(true);
   WiFi.mode(WIFI_STA);
+  WiFi.setOutputPower(20.5);
+  WiFi.setSleepMode(WIFI_NONE_SLEEP);
+  WiFi.setAutoReconnect(true);
+  WiFi.persistent(false);
+  // WiFi.config(local_IP, gateway, subnet, primaryDNS, secondaryDNS); // Disabled static IP, using DHCP like motor node
   WiFi.begin(ssid, password);
   Serial.print("[WiFi] Connecting");
 
@@ -126,6 +134,7 @@ void syncToSupabase() {
 
   ac_ping = !ac_ping;
   String payload = "{\"ac_status\":" + String(acStatus ? "true" : "false") +
+                   ",\"ac_status2\":" + String(acStatus2 ? "true" : "false") +
                    ",\"mode\":\""    + systemMode + "\"" +
                    ",\"ac_ping\":"   + String(ac_ping ? "true" : "false") + "}";
 
@@ -155,7 +164,7 @@ void pollSupabase() {
   
   HTTPClient http;
 
-  String url = String(supabaseUrl) + "/rest/v1/ac_system?id=eq.1&select=ac_status";
+  String url = String(supabaseUrl) + "/rest/v1/ac_system?id=eq.1&select=ac_status,ac_status2";
   http.begin(client, url);
   http.setTimeout(8000); // Increased timeout
   http.addHeader("apikey",        anonKey);
@@ -169,6 +178,7 @@ void pollSupabase() {
 
     if (doc.size() > 0) {
       bool remoteStatus = doc[0]["ac_status"].as<bool>();
+      bool remoteStatus2 = doc[0]["ac_status2"].as<bool>();
 
       // ── LOCK CHECK: Skip status changes during lock period ──
       if (millis() < acLockUntil) {
@@ -178,11 +188,20 @@ void pollSupabase() {
       }
 
       if (remoteStatus != lastRemoteStatus) {
-        Serial.printf("[Poll] DB Change: %s → %s\n", 
+        Serial.printf("[Poll] DB Change AC1: %s → %s\n", 
                       lastRemoteStatus ? "ON" : "OFF", 
                       remoteStatus ? "ON" : "OFF");
         lastRemoteStatus = remoteStatus;
         setAC(remoteStatus, "remote_command");
+      }
+      
+      static bool lastRemoteStatus2 = false;
+      if (remoteStatus2 != lastRemoteStatus2) {
+        Serial.printf("[Poll] DB Change AC2: %s → %s\n", 
+                      lastRemoteStatus2 ? "ON" : "OFF", 
+                      remoteStatus2 ? "ON" : "OFF");
+        lastRemoteStatus2 = remoteStatus2;
+        setAC2(remoteStatus2, "remote_command");
       }
     }
     isOnline = true;
@@ -203,9 +222,10 @@ void fetchSchedule() {
 
   WiFiClientSecure client;
   client.setInsecure();
+  client.setBufferSizes(1024, 1024); // Optimization: Reduce memory usage for SSL
   HTTPClient http;
 
-  String url = String(supabaseUrl) + "/rest/v1/ac_schedules?select=id,on_time,off_time,enabled";
+  String url = String(supabaseUrl) + "/rest/v1/ac_schedules?select=id,on_time,off_time,enabled,target_ac";
   http.begin(client, url);
   http.addHeader("apikey", anonKey);
   http.addHeader("Authorization", "Bearer " + String(anonKey));
@@ -224,6 +244,7 @@ void fetchSchedule() {
         schedules[scheduleCount].onTime   = obj["on_time"].as<String>();
         schedules[scheduleCount].offTime  = obj["off_time"].as<String>();
         schedules[scheduleCount].enabled  = obj["enabled"].as<bool>();
+        schedules[scheduleCount].targetAc = obj.containsKey("target_ac") ? obj["target_ac"].as<String>() : "1";
         schedules[scheduleCount].activeToday = false; // Reset on fetch
         scheduleCount++;
       }
@@ -247,6 +268,15 @@ void setAC(bool status, String reason) {
   acLockUntil = millis() + AC_LOCK_MS;
 
   Serial.printf("[AC] %s | Reason: %s\n", status ? "ON" : "OFF", reason.c_str());
+}
+
+void setAC2(bool status, String reason) {
+  if (acStatus2 == status) return;
+
+  acStatus2 = status;
+  digitalWrite(relayPin2, acStatus2 ? HIGH : LOW);
+  
+  Serial.printf("[AC2] %s | Reason: %s\n", status ? "ON" : "OFF", reason.c_str());
 }
 
 // Helper to convert "HH:MM" or "H:MM" to minutes from midnight
@@ -285,13 +315,23 @@ void checkSchedules() {
     }
 
     // TRIGGER ON
-    if (shouldBeOn && !acStatus && !schedules[i].activeToday) {
-      setAC(true, "schedule_window_start");
+    if (shouldBeOn && !schedules[i].activeToday) {
+      if ((schedules[i].targetAc == "1" || schedules[i].targetAc == "both") && !acStatus) {
+        setAC(true, "schedule_window_start");
+      }
+      if ((schedules[i].targetAc == "2" || schedules[i].targetAc == "both") && !acStatus2) {
+        setAC2(true, "schedule_window_start");
+      }
       schedules[i].activeToday = true;
     } 
     // TRIGGER OFF
-    else if (!shouldBeOn && acStatus && currentMins == endMins) {
-      setAC(false, "schedule_window_end");
+    else if (!shouldBeOn && schedules[i].activeToday) {
+      if ((schedules[i].targetAc == "1" || schedules[i].targetAc == "both") && acStatus) {
+        setAC(false, "schedule_window_end");
+      }
+      if ((schedules[i].targetAc == "2" || schedules[i].targetAc == "both") && acStatus2) {
+        setAC2(false, "schedule_window_end");
+      }
       schedules[i].activeToday = false;
     }
     
@@ -334,8 +374,12 @@ void handleOff() { setAC(false, "local_web"); server.sendHeader("Location", "/")
 // ═══════════════════════════════════════════════
 void setup() {
   Serial.begin(115200);
+  
   pinMode(relayPin, OUTPUT);
   digitalWrite(relayPin, LOW);
+  
+  pinMode(relayPin2, OUTPUT);
+  digitalWrite(relayPin2, LOW);
 
   WiFi.setAutoReconnect(true);
   WiFi.persistent(true);

@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS public.motor_logs (
 CREATE TABLE IF NOT EXISTS public.ac_system (
     id              INTEGER PRIMARY KEY CHECK (id = 1),
     ac_status       BOOLEAN NOT NULL DEFAULT FALSE,
+    ac_status2      BOOLEAN NOT NULL DEFAULT FALSE,
     mode            TEXT NOT NULL DEFAULT 'OFFLINE',
     ac_last_seen    TIMESTAMPTZ DEFAULT '2000-01-01',
     ac_ping         BOOLEAN NOT NULL DEFAULT FALSE,
@@ -69,8 +70,8 @@ INSERT INTO public.motor_system (id, motor_status, water_level, mode)
 VALUES (1, FALSE, 0, 'OFFLINE')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.ac_system (id, ac_status, mode)
-VALUES (1, FALSE, 'OFFLINE')
+INSERT INTO public.ac_system (id, ac_status, ac_status2, mode)
+VALUES (1, FALSE, FALSE, 'OFFLINE')
 ON CONFLICT (id) DO NOTHING;
 
 -- ── 4. AUTOMATION LOGIC: MOTOR ────────────────────────────────
@@ -143,13 +144,24 @@ BEGIN
     -- Logging
     IF (OLD.ac_status IS DISTINCT FROM NEW.ac_status) THEN
         IF NEW.ac_status = TRUE THEN
-            log_reason := CASE WHEN NEW.mode = 'LOCAL' THEN 'manual_on' ELSE 'remote_on' END;
+            log_reason := CASE WHEN NEW.mode = 'LOCAL' THEN 'manual_on_ac1' ELSE 'remote_on_ac1' END;
         ELSE
-            log_reason := CASE WHEN NEW.mode = 'LOCAL' THEN 'manual_off' ELSE 'remote_off' END;
+            log_reason := CASE WHEN NEW.mode = 'LOCAL' THEN 'manual_off_ac1' ELSE 'remote_off_ac1' END;
         END IF;
 
         INSERT INTO public.ac_logs (status, mode, reason)
         VALUES (NEW.ac_status, NEW.mode, log_reason);
+    END IF;
+
+    IF (OLD.ac_status2 IS DISTINCT FROM NEW.ac_status2) THEN
+        IF NEW.ac_status2 = TRUE THEN
+            log_reason := CASE WHEN NEW.mode = 'LOCAL' THEN 'manual_on_ac2' ELSE 'remote_on_ac2' END;
+        ELSE
+            log_reason := CASE WHEN NEW.mode = 'LOCAL' THEN 'manual_off_ac2' ELSE 'remote_off_ac2' END;
+        END IF;
+
+        INSERT INTO public.ac_logs (status, mode, reason)
+        VALUES (NEW.ac_status2, NEW.mode, log_reason);
     END IF;
 
     RETURN NEW;

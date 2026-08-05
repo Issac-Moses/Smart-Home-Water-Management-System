@@ -348,6 +348,21 @@ header {
     border: 1px solid var(--border);
     letter-spacing: 0.5px;
 }
+.card-badge.badge-online {
+    background: var(--success-glow);
+    color: var(--success);
+    border-color: rgba(16, 185, 129, 0.3);
+}
+.card-badge.badge-running {
+    background: var(--success-glow);
+    color: var(--success);
+    border-color: rgba(16, 185, 129, 0.3);
+}
+.card-badge.badge-offline {
+    background: var(--danger-glow);
+    color: var(--danger);
+    border-color: rgba(239, 68, 68, 0.3);
+}
 
 /* ─── Water Tank ────────────────────────────────────────── */
 .tank-visual {
@@ -1106,6 +1121,23 @@ input[type="time"].btn, input[type="time"].input-field {
     .cal-date { font-size: 0.62rem; }
     .cal-dot { width: 4px; height: 4px; }
     .cal-day.today .cal-date { width: 20px; height: 20px; font-size: 0.6rem; }
+}
+
+@media (max-width: 375px) {
+    .app-container { padding: 10px 8px 0; }
+    .grid { gap: 10px; }
+    .card { padding: 12px; }
+    .analytics-stats-row { grid-template-columns: 1fr; }
+    .tank-visual { width: 90px; height: 150px; }
+    .level-text span { font-size: 1.5rem; }
+    .state-indicator { width: 80px; height: 80px; }
+    .state-indicator .core { font-size: 0.9rem; }
+    .ctrl-btns { flex-direction: column; }
+    .btn { padding: 10px; font-size: 0.75rem; }
+    .stats-line { flex-wrap: wrap; gap: 8px; }
+    .stat-item { flex: 1 1 45%; }
+    .nav-links li .label { font-size: 0.55rem; }
+    .nav-links li .icon { font-size: 1rem; }
 }
 
 /* ─── Scrollbar ──────────────────────────────────────────── */

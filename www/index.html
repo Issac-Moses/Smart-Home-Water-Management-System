@@ -24,27 +24,27 @@
             <ul class="nav-links">
                 <li class="active" data-tab="live">
                     <span class="icon"><i class="fas fa-home"></i></span>
-                    <span class="label">Live</span>
+                    <span class="label" data-i18n="nav_live">Live</span>
                 </li>
                 <li data-tab="analytics">
                     <span class="icon"><i class="fas fa-chart-line"></i></span>
-                    <span class="label">Stats</span>
+                    <span class="label" data-i18n="nav_stats">Stats</span>
                 </li>
                 <li data-tab="history">
                     <span class="icon"><i class="fas fa-list-ul"></i></span>
-                    <span class="label">Logs</span>
+                    <span class="label" data-i18n="nav_logs">Logs</span>
                 </li>
                 <li data-tab="schedules">
                     <span class="icon"><i class="fas fa-clock"></i></span>
-                    <span class="label">Auto</span>
+                    <span class="label" data-i18n="nav_auto">Auto</span>
                 </li>
                 <li data-tab="weather">
                     <span class="icon"><i class="fas fa-sun"></i></span>
-                    <span class="label">Sky</span>
+                    <span class="label" data-i18n="nav_sky">Sky</span>
                 </li>
                 <li data-tab="settings">
                     <span class="icon"><i class="fas fa-sliders-h"></i></span>
-                    <span class="label">Setup</span>
+                    <span class="label" data-i18n="nav_setup">Setup</span>
                 </li>
             </ul>
 
@@ -99,7 +99,7 @@
                         <!-- Water Level Card -->
                         <div class="card">
                             <div class="card-title">
-                                <h2>Water Level</h2>
+                                <h2 data-i18n="water_level">Water Level</h2>
                                 <span id="tankStatusBadge" class="card-badge">SENSOR</span>
                             </div>
                             <div class="tank-visual">
@@ -110,11 +110,11 @@
                             </div>
                             <div class="stats-line">
                                 <div class="stat-item">
-                                    <label>Sync Status</label>
+                                    <label data-i18n="sync_status">Sync Status</label>
                                     <span id="tankStatus" class="stat-val offline">OFFLINE</span>
                                 </div>
                                 <div class="stat-item">
-                                    <label>Recorded At</label>
+                                    <label data-i18n="recorded_at">Recorded At</label>
                                     <span id="lastUpdated">--:--</span>
                                 </div>
                             </div>
@@ -123,7 +123,7 @@
                         <!-- Motor Control Card -->
                         <div class="card">
                             <div class="card-title">
-                                <h2>Motor Unit</h2>
+                                <h2 data-i18n="motor_unit">Motor Unit</h2>
                                 <span id="motorBadge" class="card-badge">OFFLINE</span>
                             </div>
                             <div class="motor-status">
@@ -131,30 +131,30 @@
                                     <div class="core" id="motorStateText">OFF</div>
                                 </div>
                                 <div class="ctrl-btns">
-                                    <button id="btnOn" class="btn btn-on">
+                                    <button id="btnOn" class="btn btn-on" data-i18n="btn_activate">
                                         <i class="fas fa-play"></i> ACTIVATE
                                     </button>
-                                    <button id="btnOff" class="btn btn-off">
+                                    <button id="btnOff" class="btn btn-off" data-i18n="btn_stop">
                                         <i class="fas fa-stop"></i> STOP
                                     </button>
                                 </div>
                             </div>
                             <div class="stats-line">
                                 <div class="stat-item">
-                                    <label>Control</label>
+                                    <label data-i18n="control">Control</label>
                                     <span id="overrideStatus">Standard</span>
                                 </div>
                                 <div class="stat-item">
-                                    <label>Uptime</label>
+                                    <label data-i18n="uptime">Uptime</label>
                                     <span id="runTime">0 min</span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- AC Control Card -->
+                        <!-- AC 1 Control Card -->
                         <div class="card">
                             <div class="card-title">
-                                <h2>AC System</h2>
+                                <h2>AC 1 System</h2>
                                 <span id="acBadge" class="card-badge">OFFLINE</span>
                             </div>
                             <div class="motor-status">
@@ -172,12 +172,43 @@
                             </div>
                             <div class="stats-line">
                                 <div class="stat-item">
-                                    <label>Node Status</label>
+                                    <label data-i18n="node_status">Node Status</label>
                                     <span id="acStatusText" class="stat-val offline">OFFLINE</span>
                                 </div>
                                 <div class="stat-item">
-                                    <label>Heartbeat</label>
+                                    <label data-i18n="heartbeat">Heartbeat</label>
                                     <span id="acLastUpdated">--:--</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AC 2 Control Card -->
+                        <div class="card">
+                            <div class="card-title">
+                                <h2>AC 2 System</h2>
+                                <span id="ac2Badge" class="card-badge">OFFLINE</span>
+                            </div>
+                            <div class="motor-status">
+                                <div id="ac2Indicator" class="state-indicator off">
+                                    <div class="core" id="ac2StateText">OFF</div>
+                                </div>
+                                <div class="ctrl-btns">
+                                    <button id="btnAc2On" class="btn btn-on">
+                                        <i class="fas fa-snowflake"></i> POWER ON
+                                    </button>
+                                    <button id="btnAc2Off" class="btn btn-off">
+                                        <i class="fas fa-power-off"></i> POWER OFF
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="stats-line">
+                                <div class="stat-item">
+                                    <label data-i18n="node_status">Node Status</label>
+                                    <span id="ac2StatusText" class="stat-val offline">OFFLINE</span>
+                                </div>
+                                <div class="stat-item">
+                                    <label data-i18n="heartbeat">Heartbeat</label>
+                                    <span id="ac2LastUpdated">--:--</span>
                                 </div>
                             </div>
                         </div>
@@ -185,7 +216,7 @@
                         <!-- Atmospheric Card -->
                         <div class="card">
                             <div class="card-title">
-                                <h2>Atmospheric</h2>
+                                <h2 data-i18n="atmospheric">Atmospheric</h2>
                                 <span class="card-badge" id="weatherBadge">LIVE</span>
                             </div>
                             <div id="weatherContent" class="weather-content" style="text-align:center; padding:10px 0;">--</div>
@@ -213,7 +244,7 @@
                 ════════════════════════════════════════ -->
                 <div id="tab-analytics" class="tab-content">
                     <div class="card" style="margin-bottom:20px;">
-                        <div class="card-title"><h2>Efficiency Analytics</h2></div>
+                        <div class="card-title"><h2 data-i18n="analytics">Efficiency Analytics</h2></div>
                         <div class="analytics-stats-row">
                             <div class="analytics-stat">
                                 <label>Today — kWh</label>
@@ -335,7 +366,7 @@
                 <div id="tab-schedules" class="tab-content">
                     <div class="grid">
                         <div class="card">
-                            <div class="card-title"><h2>Motor Automation</h2></div>
+                            <div class="card-title"><h2 data-i18n="motor_auto">Motor Automation</h2></div>
                             <div style="display:flex; gap:10px; margin-bottom:20px;">
                                 <input type="time" id="newScheduleTime" class="input-field" style="flex:2;">
                                 <button id="btnAddSchedule" class="btn btn-on" style="flex:1; white-space:nowrap;">
@@ -345,10 +376,17 @@
                             <div id="scheduleList"></div>
                         </div>
                         <div class="card">
-                            <div class="card-title"><h2>AC Automation</h2></div>
+                            <div class="card-title"><h2 data-i18n="ac_auto">AC Automation</h2></div>
                             <div style="display:flex; gap:10px; margin-bottom:10px;">
                                 <input type="time" id="acOnTime" class="input-field" style="flex:1;">
                                 <input type="time" id="acOffTime" class="input-field" style="flex:1;">
+                            </div>
+                            <div style="margin-bottom:10px;">
+                                <select id="acTarget" class="input-field" style="width: 100%; padding: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff;">
+                                    <option value="1">AC 1 Only</option>
+                                    <option value="2">AC 2 Only</option>
+                                    <option value="both">Both ACs</option>
+                                </select>
                             </div>
                             <button id="btnAddACSchedule" class="btn btn-on" style="width:100%; margin-bottom:20px;">
                                 <i class="fas fa-plus"></i> Add Window
@@ -364,7 +402,7 @@
                 <div id="tab-weather" class="tab-content">
                     <div class="card">
                         <div class="card-title">
-                            <h2>7-Day Forecast</h2>
+                            <h2 data-i18n="forecast">7-Day Forecast</h2>
                             <span class="card-badge">Chennai</span>
                         </div>
                         <div id="weatherFullContent" class="forecast-grid">
@@ -378,14 +416,34 @@
                 ════════════════════════════════════════ -->
                 <div id="tab-settings" class="tab-content">
                     <div class="card">
-                        <div class="card-title"><h2>Node Settings</h2></div>
+                        <div class="card-title"><h2 data-i18n="node_settings">Node Settings</h2></div>
+
+                        <div class="card">
+                            <div class="card-title"><h2 data-i18n="preferences">Preferences</h2></div>
+                            <div class="settings-group">
+                                <div class="settings-toggle-row" style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span data-i18n="language">Dashboard Language</span>
+                                    <button id="btnLangToggleS" class="btn btn-on" style="padding: 8px 16px; border-radius: 8px; width: auto;" onclick="toggleLanguage()">🌐 EN</button>
+                                </div>
+                            </div>
+                        </div>
                         <div class="settings-group">
-                            <label>Controller Local IP Address</label>
+                            <label data-i18n="local_ip">Controller Local IP Address</label>
                             <input type="text" id="localIpInputS" class="input-field" placeholder="e.g. 192.168.1.184">
+                        </div>
+
+                        <div class="card">
+                            <div class="card-title"><h2 data-i18n="preferences">Preferences</h2></div>
+                            <div class="settings-group">
+                                <div class="settings-toggle-row" style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span data-i18n="language">Dashboard Language</span>
+                                    <button id="btnLangToggleS" class="btn btn-on" style="padding: 8px 16px; border-radius: 8px; width: auto;" onclick="toggleLanguage()">🌐 EN</button>
+                                </div>
+                            </div>
                         </div>
                         <div class="settings-group">
                             <div class="settings-toggle-row">
-                                <span>Local Control Mode</span>
+                                <span data-i18n="local_mode">Local Control Mode</span>
                                 <label class="toggle-switch">
                                     <input type="checkbox" id="localModeToggleS">
                                     <span class="toggle-slider"></span>
